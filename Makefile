@@ -73,43 +73,44 @@ clean:
 	rm -f *.s
 	@echo "✓ 清理完成"
 
-# 简单测试的汇编代码
-simple_asm: simple_test.c
-	@echo "=== 生成简单测试的汇编代码 ==="
-	$(CC) $(CFLAGS_NO_OPT) -S -o simple_test_O0.s simple_test.c
-	@echo "✓ 生成: simple_test_O0.s (无优化)"
-	$(CC) $(CFLAGS) -S -o simple_test_O2.s simple_test.c
-	@echo "✓ 生成: simple_test_O2.s (O2 优化)"
-	$(CC) $(CFLAGS_OPT3) -S -o simple_test_O3.s simple_test.c
-	@echo "✓ 生成: simple_test_O3.s (O3 优化)"
-	@echo "\n=== 检查 loop-idiom 优化（简单测试）==="
+# my_memcpy 函数的汇编代码分析
+my_memcpy_asm: my_memcpy.c
+	@echo "=== 生成 my_memcpy 的汇编代码 ==="
+	$(CC) $(CFLAGS_NO_OPT) -S -o my_memcpy_O0.s my_memcpy.c
+	@echo "✓ 生成: my_memcpy_O0.s (无优化)"
+	$(CC) $(CFLAGS) -S -o my_memcpy_O2.s my_memcpy.c
+	@echo "✓ 生成: my_memcpy_O2.s (O2 优化)"
+	$(CC) $(CFLAGS_OPT3) -S -o my_memcpy_O3.s my_memcpy.c
+	@echo "✓ 生成: my_memcpy_O3.s (O3 优化)"
+	@echo "\n=== 检查 loop-idiom 优化（my_memcpy）==="
 	@echo "在 O2 优化中查找 memcpy 调用:"
-	@grep -i "memcpy\|call" simple_test_O2.s | head -10 || echo "未找到 memcpy 调用"
+	@grep -i "memcpy\|call\|b\s\+_memcpy" my_memcpy_O2.s | head -10 || echo "未找到 memcpy 调用"
 	@echo "\n在 O3 优化中查找 memcpy 调用:"
-	@grep -i "memcpy\|call" simple_test_O3.s | head -10 || echo "未找到 memcpy 调用"
-	@echo "\n对比 O0 和 O2 的 simple_memcpy 函数:"
+	@grep -i "memcpy\|call\|b\s\+_memcpy" my_memcpy_O3.s | head -10 || echo "未找到 memcpy 调用"
+	@echo "\n对比 O0 和 O2 的 my_memcpy 函数:"
 	@echo "--- O0 (无优化) ---"
-	@grep -A 15 "simple_memcpy:" simple_test_O0.s | head -20 || echo "未找到函数"
+	@grep -A 15 "my_memcpy\|test_my_memcpy" my_memcpy_O0.s | head -20 || echo "未找到函数"
 	@echo "\n--- O2 (优化) ---"
-	@grep -A 15 "simple_memcpy:" simple_test_O2.s | head -20 || echo "未找到函数"
+	@grep -A 15 "my_memcpy\|test_my_memcpy" my_memcpy_O2.s | head -20 || echo "未找到函数"
 
 # 运行分析脚本
-analyze: simple_asm
+analyze: my_memcpy_asm
 	@./analyze.sh
 
 # 完整检查：生成所有文件并对比
-full_check: clean all view_my_memcpy simple_asm
+full_check: clean all view_my_memcpy my_memcpy_asm
 	@echo "\n=== 完整检查完成 ==="
 	@echo "查看以下文件:"
 	@echo "  - test_my_memcpy_O0.s (无优化)"
 	@echo "  - test_my_memcpy_O2.s (O2 优化)"
 	@echo "  - test_my_memcpy_O3.s (O3 优化)"
-	@echo "  - simple_test_O0.s (简单测试，无优化)"
-	@echo "  - simple_test_O2.s (简单测试，O2 优化)"
-	@echo "  - simple_test_O3.s (简单测试，O3 优化)"
+	@echo "  - my_memcpy_O0.s (my_memcpy 分析，无优化)"
+	@echo "  - my_memcpy_O2.s (my_memcpy 分析，O2 优化)"
+	@echo "  - my_memcpy_O3.s (my_memcpy 分析，O3 优化)"
 	@echo "\n使用 'make view_my_memcpy' 查看关键函数汇编"
-	@echo "使用 'make simple_asm' 查看简单测试的汇编"
+	@echo "使用 'make my_memcpy_asm' 查看 my_memcpy 的汇编分析"
+	@echo "使用 'make analyze' 运行分析脚本"
 	@echo "使用 'make perf_compare' 运行性能测试"
 
-.PHONY: all test asm_compare perf_compare view_my_memcpy disasm llvm_disasm opt_report test_all_opts clean full_check simple_asm analyze
+.PHONY: all test asm_compare perf_compare view_my_memcpy disasm llvm_disasm opt_report test_all_opts clean full_check my_memcpy_asm analyze
 
